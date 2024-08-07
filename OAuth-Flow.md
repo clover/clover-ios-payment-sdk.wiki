@@ -1,4 +1,4 @@
-[Key Terminology](#key-terminology) | [OAuth Flow](#oauth-flow-integration-levels) | [Interconnects](#interconnects) |  | [Methods](#methods) | [Recommended Implementation](#recommended-implementation)
+[Key Terminology](#key-terminology) | [OAuth Flow](#oauth-flow-integration-levels) | [Interconnects](#interconnects) | [Methods](#methods) | [Recommended Implementation](#recommended-implementation)
 
 Clover implements a three legged OAuth flow to authenticate your users, merchants, and apps.
 
