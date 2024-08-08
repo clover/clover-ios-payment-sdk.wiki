@@ -57,8 +57,8 @@ Your mobile app, running on iOS, and consuming the CloverPaymentSDK.  Configure 
 
 The SDK supports several levels of OAuth Integration in order to best support your app and branding strategies.  
 
-### Full OAuth
-The quick start guide walks you through the simplest integration: Full OAuth, where the SDK takes care of the managing the OAuth process for you, and your app only needs to provide the interconnects between the SDK and iOS.
+## Full OAuth
+The quick start guide walks you through the simplest and recommended integration: Full OAuth, where the SDK takes care of the managing the OAuth process for you, and your app only needs to provide the interconnects between the SDK and iOS.
 
 - When to Use: Use Full OAuth when you would like the SDK to manage the full OAuth flow for you.
     - Pros:
@@ -69,7 +69,6 @@ The quick start guide walks you through the simplest integration: Full OAuth, wh
         - No opportunity for branding the login screen
         - The app will exit to the default browser for the login, and then pass back utilizing the redirect URL and your applinks definition.
 
-[Full OAuth Flowchart](https://github.com/user-attachments/files/16534825/Full.OAuth.Flow.pdf)
 
 **Full OAuth Flow**
 
@@ -80,8 +79,9 @@ The quick start guide walks you through the simplest integration: Full OAuth, wh
 5. Upon successful completion of the login, a code is provided using a callback to your registered associated domain.  This enters back into your app using the scene delegate or other appropriate path. Refer to Apple documentation for options.  In your handler, pass the full URL containing the code back using CloverPaymentSDK.shared.receivedOAuthCodeOrToken.
 6. CloverPaymentSDK exchanges the code for a token, stores the token back into Keychain for the next launch, and then calls your token change callback registered in Step 1.  In your callback, call the CloverPaymentSDK.shared.setup to retry initialization this time with a valid token stored.
 
+![Full OAuth Flow](https://github.com/user-attachments/assets/53879470-0562-4c65-b276-aab3736f12ae)
 
-### Partial OAuth
+## Partial OAuth
 Partial OAuth is used when you would like to perform the OAuth login flow in your app, but then let the SDK manage refresh tokens.
 
 - When to Use: Use Partial OAuth to implement the OAuth login flow in your app, but let the SDK manage token refresh moving forward.
@@ -94,8 +94,6 @@ Partial OAuth is used when you would like to perform the OAuth login flow in you
         - You will need to monitor and intercept the code response from the OAuth login flow in your app
         - As a result, the implementation in your code will be significantly more complicated than the Full OAuth flow.
 
-[Partial OAuth Flowchart](https://github.com/user-attachments/files/16534844/Partial.OAuth.Flow.pdf)
-
 **Partial OAuth Flow**
 
 1. First Launch
@@ -107,8 +105,10 @@ Partial OAuth is used when you would like to perform the OAuth login flow in you
 2. Follow on Launches
 	- Initialize the SDK by calling CloverPaymentSDK.shared.setup, passing in your configuration object.  In the configuration object, include a CloverPaymentSDK.PartialOAuth object.  In the Partial OAuth object, set the code to nil to signal to the SDK that you do not have a new code, and to simply use the previously stored token.
 
+![Partial OAuth Flow](https://github.com/user-attachments/assets/25ab03a6-f64c-4ab5-a87d-bef80a16351c)
 
-### No OAuth 
+
+## No OAuth 
 No OAuth is a special case where your code will implement and manage the OAuth Flow external to the SDK.  You provide a token for the SDK to use, and then provide updates to the token as your refresh them.
 
 - When to Use: Use No OAuth when you want to manage the full flow in your code.
@@ -123,8 +123,6 @@ No OAuth is a special case where your code will implement and manage the OAuth F
 > [!IMPORTANT]
 >Monitor the lifecycle of your token by examining the expiry date provided along with the token.  When it nears expiration, it is your app's responsibility to refresh it.
 
-[No OAuth Flowchart](https://github.com/user-attachments/files/16534846/No.OAuth.Flow.pdf)
-
 **No OAuth Flow**
 
 1. In your app, implement the OAuth Login Flow by following the flows defined at https://docs.clover.com/docs/use-oauth.  
@@ -132,6 +130,8 @@ No OAuth is a special case where your code will implement and manage the OAuth F
     - You will need to follow through the OAuth Flow through to receiving an auth Token as well as the refresh tokens.
 2. Initialize the SDK by calling CloverPaymentSDK.shared.setup, passing in your configuration object.  In the configuration object, include a CloverPaymentSDK.NoOAuth object.  In the NoOAuth object, include the token obtained in step 1.  You must include the token every time you call setup.
 3. Whenever you need to update the token, pass in the updated token via CloverPaymentSDK.shared.updateToken.
+
+![No OAuth Flow](https://github.com/user-attachments/assets/94a6d08a-fd35-42ce-9570-27ced4803a98)
 
 
 # Interconnects
