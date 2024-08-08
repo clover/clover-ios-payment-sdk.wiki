@@ -238,6 +238,6 @@ public struct NoOAuth : OAuthFlowType {
 
 # Recommended implementation
 
-OAuth implementation is covered fully in the [Getting Started Guide](https://github.com/clover/clover-ios-payment-sdk/wiki/Getting-Started). Refer to the section on OAuth for instructions to implement OAuth using the built-in OAuth flow.
+OAuth implementation is covered fully in the [Getting Started Guide](Getting-Started.md#step-3-configure-oauth). Refer to the section on OAuth for instructions to implement OAuth using the built-in OAuth flow.
 
 When your app launches, any stored tokens are loaded from Keychain.  If there is a token, it initializes the SDK.  If there is not a token, then it redirects to the default web browser for the user to log in.  When authentication succeeds, the app reopens, passing in the code, which we then give to the SDK, which exchanges it for a token, stores it securely in Keychain, and finishes initializing the SDK.
