@@ -231,7 +231,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
 4. Run your app on an iOS device to open the Clover login window. Enter your credentials in the login window. The window redirects back to your app.
 
-## 5. Scan for Devices and Connect
+## Step 5. Scan for Devices and Connect
 This step opens a Bluetooth scan, receives a list of devices found, and connects to the first found device.
 
 - Configure the Privacy Requests
