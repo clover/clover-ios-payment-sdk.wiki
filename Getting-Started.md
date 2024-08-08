@@ -29,14 +29,8 @@ In this quick start guide, we will learn to quickly take a payment using the iOS
 > [!TIP]
 > Several operations on your Clover Card Reader require at least 30% battery to complete. Charge your device while you configure your iOS project using the instructions in this guide.
 
-//TODO: come back and setup these links to be correct
+
 # Setup Steps
-* [Step 1: Create your test app at Clover Developer Home](#step-1-create-your-test-app-at-clover-developer-home)
-* [Step 2: Create your iOS App and import the SDK](#step-2-create-your-ios-app-and-import-the-sdk)
-* [Step 3: Configure OAuth](#step-3-configure-oauth)
-* [Step 4: Configure the SDK](https://confluence.corp.clover.com/pages/viewpage.action?pageId=142475814#id-1.1.0QuickStartGuide(iOS)-Step4:ConfiguretheSDK)
-* [Step 5: Scan for Devices and Connect](https://confluence.corp.clover.com/pages/viewpage.action?pageId=142475814#id-1.1.0QuickStartGuide(iOS)-Step5:ScanforDevicesandConnect)
-* [Step 6: Take a Payment](https://confluence.corp.clover.com/pages/viewpage.action?pageId=142475814#id-1.1.0QuickStartGuide(iOS)-Step6:TakeaPayment)
 
 ## Step 1: Create your test app at [Clover Developer Home](https://stg1.dev.clover.com/developer-home)
 1. Click "Create App" and follow the instructions provided.  Use the following settings as a baseline for your test app.
@@ -164,3 +158,75 @@ This code provides the input path for the OAuth callback from Clover's login ser
     
 > [!IMPORTANT]
 > The location of your `apple-app-site-association`, your Associated Domain in your iOS App configuration, and the REST Configuration Site URL in your Clover App configuration all must match for the OAuth flow to work properly.
+
+## Step 4: Configure the SDK
+1. Back in Xcode, create a new swift file named `Configuration.swift` in your project with the following contents:
+
+```swift
+import CloverPayments  
+let configuration = Configuration(
+    environment:<#CloverEnvironment.EnvironmentType - this is the server environment that we will use to communicate with Clover.#>,
+    appID: <#App ID registered on your Clover Developer Portal, used by the OAuth Flow to match permissions to your app when your merchant logs in.#>,
+    appSecret: <#App Secret obtained from your Clover Developer Portal.  This is the secret associated with your App ID.#>,
+    apiKey: <#API Key for server access.  Contact your Developer Relations representative for a valid Key and Secret.#>,
+    apiSecret: <#API Secret for server access.  Contact your Developer Relations representative for a valid Key and Secret.#>,
+    oauthFlowType: FullOAuth(redirectURI: <#URI used in the OAuth flow to get the code/token back to your app.  This should be an Associated Domain registered to your app.  See documentation for details.#> )
+)
+```
+
+2. Populate the file with your configuration: 
+
+| Parameter | Description |
+| :--- | :--- | 
+| environment |	The environment you want to connect to on Clover's servers.  Start with `.Sandbox` for development. |
+| appID | 	the App ID of your Clover App on Developer Home that you created in step 1 |
+| appSecret |	the App Secret of your Clover App on Developer Home that you created in step 1 |
+|apiKey |	Ask your Developer Relations Representative for this value |
+| apiSecret |	Ask your Developer Relations Representative for this value |
+| oauthFlowType	| `OAuthFlowType` Object.  Supported options are `FullOAuth`, `PartialOAuth`, and `NoOAuth`.  We'll use `FullOAuth` for this example. Using `FullOAuth`, the SDK will call out to the `OAuthProvider` in the default external browser when needed. You will be required to pass the response string from the external browser back to the SDK when received (See the `SceneDelegate.swift` code example above). The SDK will attempt to initiate login if the token or refresh tokens become invalidated or expired. |
+
+
+### Full OAuth object definition
+| Parameter | Description |
+| :--- | :--- | 
+| `OAuthFlowRedirectURI` | `http://<your domain>/OAuthResponse`, where your domain is the domain where your apple-app-site-association file is located. When the OAuth flow starts, this URI will be passed to Clover's login servers.  After the user authenticates, this is the URI that will be called by Clover's servers to link back to your app. This value will be validated against the Site URL you configured on Clover's servers before it will be called by Clover's servers. This value will be validated against the your apple-app-site-association paths, as well as the Associated Domain configured in your project configuration by iOS. |
+
+> [!NOTE]
+> You can add any path you want here to differentiate this app from your other apps, being sure to also update the path in your `apple-app-site-association` file.
+
+> [!IMPORTANT]
+> iOS loads your `apple-app-site-association` file only once, at first install of your app.  If you need to make updates to the `apple-app-site-association` file, you will also need to uninstall and reinstall your app in order to get the updates. 
+
+3. Initialize the SDK
+   - Replace the App Delegate implementation with this:
+```swift
+import UIKit
+import CloverPayments
+ 
+@main
+class AppDelegate: UIResponder, UIApplicationDelegate {
+ 
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        Task { @MainActor in
+            try? await setupSDK()
+        }
+        return true
+    }
+ 
+ 
+    // Initialize the SDK, if it needs to be
+    public func setupSDK() async throws {
+        // The SDK hasn't been initialized yet, so we'll call the initializer
+        // The SDK can take care of the OAuth Flow automatically, and in this example we'll make use of that.  To do that, we'll simply initialize the SDK and it will determine that we don't have a token and kick off the OAuth Flow.  The return flow comes back through Associated Domains, and we'll see the success callback called upon successful completion.
+        do {
+            try await CloverPaymentSDK.shared.setup(configuration: configuration)
+            print("CloverPaymentsSDK initialized")
+        } catch {
+            print("CloverPaymentsSDK initialization failure: \(error)")
+            throw(error)
+        }
+    }
+}
+```
+
+4. Run your app on an iOS device to open the Clover login window. Enter your credentials in the login window. The window redirects back to your app.
