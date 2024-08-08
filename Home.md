@@ -1,1 +1,1 @@
-Welcome to the clover-ios-payment-sdk wiki!
+Current version: 1.1.2
