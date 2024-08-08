@@ -230,3 +230,167 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 ```
 
 4. Run your app on an iOS device to open the Clover login window. Enter your credentials in the login window. The window redirects back to your app.
+
+## 5. Scan for Devices and Connect
+This step opens a Bluetooth scan, receives a list of devices found, and connects to the first found device.
+
+- Configure the Privacy Requests
+  - Populate the value `NSBluetoothAlwaysUsageDescription` field for your project.
+    - Navigate the project root directory from the Project Navigator
+    - Select your app target
+    - Select the info tab
+    - On the last entry in the Custom iOS Target Properties section, click the plus button.
+    - In the Key block, type `NSBluetoothAlwaysUsageDescription`
+    - In the Value block, type "Scan for and connect to Clover Devices"
+![bluetoothPermissions](https://github.com/user-attachments/assets/bf8d467e-f280-4b79-93fc-f0aababfb2d7)
+
+- Replace the contents of `ViewController.swift` with the following:
+```swift
+//
+//  ViewController.swift
+//  CloverPayments SDK Intro
+//
+//
+  
+import UIKit
+import CloverPayments
+import Combine
+  
+class ViewController: UIViewController {
+   
+    //hold the SDK observer subscriptions
+    private var subscriptions = Set<AnyCancellable>()
+ 
+    override func viewDidLoad() {
+        super.viewDidLoad()
+         
+        //observe changes to the battery level
+        CloverPaymentSDK.shared.readerBatteryPct.sink { pct in
+            // ...
+            // update label or graphical indication of battery level
+            // ...
+        }.store(in: &subscriptions)
+         
+        //observe changes to the connection state of the reader
+        CloverPaymentSDK.shared.readerStatus.sink { state in
+            switch state {
+            case .initializing:
+                // Update status label to show "Initializing" state
+            case .updatingFW:
+                // Update status label to show "Firmware Updating" state
+            case .lowBattery:
+                // Update status label to show a Low Battery warning
+            case .ready:
+                // Update status label to show a "Connected" state
+            case .disconnected:
+                // Handle disconnection state
+            default:
+                break
+            }
+        }.store(in: &subscriptions)
+    }
+ 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+          
+        Task { @MainActor in
+            do {
+                print("Scanning for Clover Go Readers")
+ 
+                var cardReaders = [CardReader]()
+ 
+                // Scans for five seconds, returning the readers it finds
+                for try await cardReader in CloverPaymentSDK.shared.scan() {
+                    print("Found Reader: \(cardReader.name ?? cardReader.id)")
+                    cardReaders.append(cardReader)
+                }
+  
+                // For the simplicity of the example, we'll just connect to the first reader we found
+                //
+                // Optional: Calling `connect()` will stop an in-progress scan, so you may attempt a
+                // connection as soon as you find a specific reader
+                //
+                // Optional: Accumulating the discovered readers in a collection and then
+                // displaying in a tableView for selection by the user may be a more "normal"
+                // flow for your app.
+                if let cardReader = cardReaders.first {
+                    try await CloverPaymentSDK.shared.connect(reader: cardReader)
+                    print("Connected to Clover Go Reader")
+                }
+            } catch {
+                print("Error scanning or connecting: \(error)")
+            }
+        }
+    }
+}
+```
+- At this point, go ahead and install and run the app. After the app launches, open the Clover login page in Safari and authenticate.  The app prompts for Bluetooth permission, scans for devices, and connects to the first found device.
+
+## Step 6: Take a Payment
+- Update ViewController from the previous step to add the following function to the class implementation:
+```swift 
+func takePayment() {
+    // Create a Pay Request.  For this example, we'll hard code it to 100 cents
+    var payRequest = PayRequest(amount:100)
+    // Set the request to a final sale.  See documentation for other ways to use the final and capture flags
+    payRequest.final = true // final sale, captured
+ 
+    Task { @MainActor in
+        do {
+            for try await paymentEvent in CloverPaymentSDK.shared.charge(payRequest: payRequest) {
+                switch paymentEvent {
+                     
+                case .complete(let payResponse):
+                    var messageString = "====================================================================== Payment Successful"
+                    if var amount = payResponse.payment?.amount {
+                        amount += payResponse.payment?.tipAmount ?? 0
+                        amount += payResponse.payment?.taxAmount ?? 0
+                        if let additionalCharges = payResponse.payment?.additionalCharges {
+                            for thisAdditionalCharge in additionalCharges {
+                                amount += thisAdditionalCharge.amount ?? 0
+                            }
+                        }
+                        let amountString = String(format: "%1.2f", (Double(amount) / 100.0))
+                        messageString = "====================================================================== $\(amountString) was charged to the card"
+                    }
+                    print(messageString)
+                case .progress(let progressEvent):
+                    switch progressEvent {
+                    case .insertOrTapCard: print("Insert or Tap Card")
+                    case .swipeInsertTapCard: print("Swipe, Insert, or Tap Card")
+                    case .removeCard: print("Remove Card")
+                    case .cardInserted: print("Card Inserted")
+                    case .cardRemoved: print("Card Removed")
+                    case .cardSwiped: print("Card Swiped")
+                    case .cardTapped: print("Card Tapped")
+                    case .emvDipFailedTryAgain: print("EMV Dip Failed Try Again")
+                    case .emvDipFailedTrySwipe: print("EMV Dip Failed Try Swipe")
+                    case .emvCardSwiped: print("EMV Card Swiped")
+                    case .contactlessFailedTryContact: print("Contactless Failed Try Contact")
+                    case .swipeFailed: print("Swipe Failed")
+                    case .pleaseSeePhone: print("Please See Phone")
+                    case .multipleContactlessCardsDetected: print("Multiple Contactless Cards Detected")
+                    case .configuringReader: print("Configuring Reader")
+                    @unknown default:
+                        break
+                    }
+                @unknown default:
+                    break
+                }
+            }
+        } catch {
+            print("Payment Error: \(error)")
+        }
+    }
+}
+```
+
+- After the card reader `connect()` call, add a call to the `takePayment()` method you just added:
+```swift
+if let cardReader = cardReaders.first {
+    try await CloverPaymentSDK.shared.connect(reader: cardReader)
+    print("Connected to Clover Go Reader")
+     
+    self.takePayment()
+}
+```
