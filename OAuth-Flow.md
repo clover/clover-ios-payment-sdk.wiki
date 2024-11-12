@@ -102,7 +102,7 @@ Partial OAuth is used when you would like to perform the OAuth login flow in you
         - You only need to get as far as receiving the Code response before returning and passing that information to the SDK.
     - Initialize the SDK by calling CloverPaymentSDK.shared.setup, passing in your configuration object.  In the configuration object, include a CloverPaymentSDK.PartialOAuth object.  In the PartialOAuth object, include the Code received from the OAuth Login flow already completed, along with the Challenge information you used with the PKCE flow.
     - CloverPaymentSDK exchanges the code for a token, stores the token in the Keychain for the next launch, and then calls your token change callback registered in Step 1.
-2. Follow on Launches
+2. Subsequent Launches
 	- Initialize the SDK by calling CloverPaymentSDK.shared.setup, passing in your configuration object.  In the configuration object, include a CloverPaymentSDK.PartialOAuth object.  In the Partial OAuth object, set the code to nil to signal to the SDK that you do not have a new code, and to simply use the previously stored token.
 
 ![Partial OAuth Flow](https://github.com/user-attachments/assets/25ab03a6-f64c-4ab5-a87d-bef80a16351c)
